@@ -69,7 +69,7 @@ func (e logPatternAI) Evaluate(project *db.Project, app *model.Application, seve
 		payload["sample"] = truncateForAI(lp.Sample, 2000)
 		payload["multiline"] = lp.Multiline
 	}
-	eval, err := e.evaluate(logPatternAISystem, payload)
+	eval, err := e.evaluate(logPatternAISystem, payload, llm.CallInfo{Task: "log-triage", App: app.Id.String(), Project: projectName(project)})
 	if err != nil {
 		return nil, err
 	}
@@ -89,14 +89,14 @@ func (e kubernetesEventAI) Evaluate(project *db.Project, app *model.Application,
 		payload["timestamp"] = event.Timestamp
 		payload["attributes"] = event.AllAttributes()
 	}
-	eval, err := e.evaluate(kubernetesEventAISystem, payload)
+	eval, err := e.evaluate(kubernetesEventAISystem, payload, llm.CallInfo{Task: "event-triage", App: app.Id.String(), Project: projectName(project)})
 	if err != nil {
 		return nil, err
 	}
 	return &KubernetesEventEvaluation{ShouldAlert: eval.ShouldAlert, Explanation: eval.Explanation}, nil
 }
 
-func (e *LocalAlertAI) evaluate(system string, payload any) (*llm.Evaluation, error) {
+func (e *LocalAlertAI) evaluate(system string, payload any, info llm.CallInfo) (*llm.Evaluation, error) {
 	if !e.Enabled() {
 		return nil, fmt.Errorf("no LLM configured")
 	}
@@ -104,7 +104,7 @@ func (e *LocalAlertAI) evaluate(system string, payload any) (*llm.Evaluation, er
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), alertAITimeout)
+	ctx, cancel := context.WithTimeout(llm.WithCallInfo(context.Background(), info), alertAITimeout)
 	defer cancel()
 	return e.llm().Evaluate(ctx, system, string(user))
 }
