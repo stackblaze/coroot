@@ -135,6 +135,22 @@ func TestApplyPersistedAIOverridesEnv(t *testing.T) {
 	if api.cfg.RCA.Model != "db-model" || api.cfg.RCA.ApiKey != "db-key" {
 		t.Fatalf("persisted settings should win, got %+v", api.cfg.RCA)
 	}
+	// A deployment that sets RCA_PROVIDER owns the settings: the stored ones never replace them.
+	cfg.RCA = config.RCA{
+		Provider: config.RCAProviderLocal,
+		BaseUrl:  "https://api.stackblaze.cloud/api/llm/v1",
+		ApiKey:   "handoff",
+		Model:    "stackblaze",
+		Timeout:  timeseries.Minute,
+		Managed:  true,
+	}
+	api.applyPersistedAI()
+	if api.cfg.RCA.Model != "stackblaze" || api.cfg.RCA.ApiKey != "handoff" {
+		t.Fatalf("managed settings must win, got %+v", api.cfg.RCA)
+	}
+	if !api.aiGET(true).Readonly {
+		t.Error("managed settings must be read-only in the UI")
+	}
 }
 
 func TestRCARunnerUpdateSwitchesClient(t *testing.T) {

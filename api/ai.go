@@ -70,7 +70,7 @@ type aiResponse struct {
 }
 
 func (api *Api) applyPersistedAI() {
-	if api.db == nil {
+	if api.db == nil || api.cfg.RCA.Managed {
 		return
 	}
 	stored, err := api.loadStoredAI()
@@ -110,6 +110,10 @@ func (api *Api) AI(w http.ResponseWriter, r *http.Request, u *db.User) {
 			http.Error(w, "You are not allowed to edit global settings.", http.StatusForbidden)
 			return
 		}
+		if api.cfg.RCA.Managed {
+			http.Error(w, "AI settings are defined through the config and cannot be modified via the UI.", http.StatusForbidden)
+			return
+		}
 		var form AIForm
 		if err := forms.ReadAndValidate(r, &form); err != nil {
 			klog.Warningln("bad request:", err)
@@ -146,7 +150,7 @@ func (api *Api) aiGET(canEdit bool) aiResponse {
 	}
 	form := aiFormFromRCA(provider, rca)
 	return aiResponse{
-		Readonly:         !canEdit,
+		Readonly:         !canEdit || api.cfg.RCA.Managed,
 		Provider:         form.Provider,
 		Anthropic:        form.Anthropic,
 		OpenAI:           form.OpenAI,

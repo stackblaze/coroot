@@ -11,21 +11,10 @@ import (
 )
 
 func completionResponse(content string) string {
-	return completionResponseWithUsage(content, 0, 0, 0)
-}
-
-func completionResponseWithUsage(content string, prompt, completion, total int) string {
 	body := map[string]any{
 		"choices": []map[string]any{
 			{"message": map[string]string{"content": content}},
 		},
-	}
-	if total > 0 || prompt+completion > 0 {
-		body["usage"] = map[string]any{
-			"prompt_tokens":     prompt,
-			"completion_tokens": completion,
-			"total_tokens":      total,
-		}
 	}
 	b, _ := json.Marshal(body)
 	return string(b)
@@ -193,38 +182,43 @@ func TestRCAAnalyzeUpstreamError(t *testing.T) {
 	}
 }
 
-func TestRCAAnalyzeCapturesUsage(t *testing.T) {
+func TestCallInfoIsSentAsHeaders(t *testing.T) {
+	var got http.Header
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(completionResponseWithUsage(`{"root_cause":"OOMKilled"}`, 80, 20, 100)))
+		got = r.Header.Clone()
+		_, _ = w.Write([]byte(completionResponse(`{"root_cause":"OOMKilled"}`)))
 	}))
 	defer srv.Close()
 
-	res, err := NewClient(Config{BaseUrl: srv.URL, Model: "m"}).Analyze(context.Background(), nil)
-	if err != nil {
+	ctx := WithCallInfo(context.Background(), CallInfo{Task: "rca", App: "p:ns:Deployment:web", Incident: "i1", Project: "p"})
+	if _, err := NewClient(Config{BaseUrl: srv.URL, Model: "m", ApiKey: "k"}).Analyze(ctx, nil); err != nil {
 		t.Fatalf("unexpected error: %s", err)
 	}
-	if res.Usage.PromptTokens != 80 || res.Usage.CompletionTokens != 20 || res.Usage.TotalTokens != 100 {
-		t.Errorf("unexpected usage: %+v", res.Usage)
+	for name, want := range map[string]string{
+		"X-Coroot-Task":     "rca",
+		"X-Coroot-App":      "p:ns:Deployment:web",
+		"X-Coroot-Incident": "i1",
+		"X-Coroot-Project":  "p",
+		"Authorization":     "Bearer k",
+	} {
+		if got.Get(name) != want {
+			t.Errorf("%s = %q, want %q", name, got.Get(name), want)
+		}
 	}
 }
 
-func TestRCAAnalyzeSumsRetryUsage(t *testing.T) {
-	var calls int
+func TestNoCallInfoNoHeaders(t *testing.T) {
+	var got http.Header
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		calls++
-		if calls == 1 {
-			_, _ = w.Write([]byte(completionResponseWithUsage("not json", 10, 2, 12)))
-			return
-		}
-		_, _ = w.Write([]byte(completionResponseWithUsage(`{"root_cause":"slow query"}`, 11, 3, 14)))
+		got = r.Header.Clone()
+		_, _ = w.Write([]byte(completionResponse(`{"should_alert":true,"explanation":"x"}`)))
 	}))
 	defer srv.Close()
 
-	res, err := NewClient(Config{BaseUrl: srv.URL, Model: "m"}).Analyze(context.Background(), nil)
-	if err != nil {
+	if _, err := NewClient(Config{BaseUrl: srv.URL, Model: "m"}).Evaluate(context.Background(), "s", "u"); err != nil {
 		t.Fatalf("unexpected error: %s", err)
 	}
-	if res.Usage.TotalTokens != 26 {
-		t.Errorf("expected retry tokens to sum, got %+v", res.Usage)
+	if got.Get("X-Coroot-Task") != "" || got.Get("X-Coroot-Incident") != "" {
+		t.Errorf("expected no call headers, got %v", got)
 	}
 }

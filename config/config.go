@@ -195,9 +195,6 @@ type Auth struct {
 	BootstrapAdminPassword string `yaml:"bootstrap_admin_password"`
 	// HandoffSecret protects POST /api/auth/handoff for trusted callers (e.g. Kubero).
 	HandoffSecret string `yaml:"handoff_secret"`
-	// KuberoUsageUrl is the Kubero S2S endpoint that records RCA token usage
-	// against the tenant that owns the app namespace (POST, X-Handoff-Secret).
-	KuberoUsageUrl string `yaml:"kubero_usage_url"`
 }
 
 const (
@@ -216,6 +213,10 @@ type RCA struct {
 	// AutoInvestigate lets the incident watcher run RCA without user interaction.
 	AutoInvestigate bool                `yaml:"auto_investigate"`
 	Timeout         timeseries.Duration `yaml:"timeout"`
+	// Managed is set when the provider comes from the environment (RCA_PROVIDER):
+	// the deployment owns the AI settings, so a value saved in the UI never
+	// replaces them and the UI shows them read-only.
+	Managed bool `yaml:"-"`
 }
 
 func (c *RCA) IsLocal() bool {
