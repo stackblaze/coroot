@@ -61,6 +61,16 @@ func mysql(instance *model.Instance, queryName string, m *model.MetricValues) {
 	case "mysql_replication_lag_seconds":
 		instance.Mysql.ReplicationSourceUUID.Update(m.Values, m.Labels["source_server_uuid"])
 		instance.Mysql.ReplicationLagSeconds = merge(instance.Mysql.ReplicationLagSeconds, m.Values, timeseries.Any)
+	case "mysql_wsrep_ready":
+		g := instance.Mysql.GetOrCreateGalera()
+		g.Ready = merge(g.Ready, m.Values, timeseries.Any)
+	case "mysql_wsrep_cluster_size":
+		g := instance.Mysql.GetOrCreateGalera()
+		g.ClusterSize = merge(g.ClusterSize, m.Values, timeseries.Any)
+	case "mysql_wsrep_cluster_status":
+		instance.Mysql.GetOrCreateGalera().ClusterStatus.Update(m.Values, m.Labels["status"])
+	case "mysql_wsrep_local_state":
+		instance.Mysql.GetOrCreateGalera().LocalState.Update(m.Values, m.Labels["state"])
 	case "mysql_connections_max":
 		instance.Mysql.ConnectionsMax = merge(instance.Mysql.ConnectionsMax, m.Values, timeseries.Any)
 	case "mysql_connections_current":

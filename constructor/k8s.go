@@ -303,6 +303,9 @@ func podLabels(metrics []*model.MetricValues, pods map[string]*model.Instance) {
 		// brokers have the broker role.
 		case m.Labels["label_strimzi_io_cluster"] != "" && m.Labels["label_strimzi_io_broker_role"] == "true":
 			cluster = m.Labels["label_strimzi_io_cluster"]
+		// mariadb-operator: one StatefulSet holds every node, so only the role is read.
+		case m.Labels["label_k8s_mariadb_com_role"] != "":
+			role = m.Labels["label_k8s_mariadb_com_role"]
 		case m.Labels["label_app_kubernetes_io_managed_by"] == "percona-server-mongodb-operator":
 			cluster = m.Labels["label_app_kubernetes_io_instance"]
 			manager = model.ClusterManagerPerconaMongoDB

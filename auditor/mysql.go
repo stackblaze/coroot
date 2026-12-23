@@ -1,6 +1,8 @@
 package auditor
 
 import (
+	"fmt"
+
 	"github.com/coroot/coroot/model"
 	"github.com/coroot/coroot/timeseries"
 	"github.com/coroot/coroot/utils"
@@ -27,7 +29,7 @@ func (a *appAuditor) mysql() {
 	replicationLagCheck := report.CreateCheck(model.Checks.MysqlReplicationLag)
 	connectionsCheck := report.CreateCheck(model.Checks.MysqlConnections)
 
-	table := report.GetOrCreateTable("Instance", "Status", "Queries", "Latency", "Replication status", "Replication lag", "DB Size", "Version")
+	table := report.GetOrCreateTable("Instance", "Role", "Status", "Queries", "Latency", "Replication status", "Replication lag", "DB Size", "Version")
 	qpsChart := report.GetOrCreateChartGroup("Queries <selector>, per second", nil).Group("Queries", 1)
 	latencyChart := report.GetOrCreateChart("Average latency, seconds", nil).Group("Queries", 1)
 	queriesByTotalTime := report.GetOrCreateChartGroup("Queries by total time <selector>, query seconds/second", nil).Group("Queries", 1)
@@ -54,10 +56,21 @@ func (a *appAuditor) mysql() {
 
 	for _, i := range a.app.Instances {
 		if i.Mysql == nil {
+			// A replaced pod is scraped only once its server answers.
+			if a.app.Id.Kind == model.ApplicationKindStatefulSet && i.Pod != nil && !i.IsObsolete() && !i.Pod.IsReady() {
+				availabilityCheck.AddItem("%s", i.Name)
+				table.AddRow(
+					model.NewTableCell(i.Name),
+					mysqlRoleCell(i),
+					model.NewTableCell().SetStatus(model.WARNING, "down (the pod is not ready)"),
+					model.NewTableCell(), model.NewTableCell(), model.NewTableCell(), model.NewTableCell(), model.NewTableCell(), model.NewTableCell(),
+				)
+			}
 			continue
 		}
 		obsolete := i.IsObsolete()
-		if !obsolete && !i.Mysql.IsUp() {
+		galera := i.Mysql.Galera
+		if !obsolete && (!i.Mysql.IsUp() || galera != nil && galera.RefusesQueries()) {
 			availabilityCheck.AddItem("%s", i.Name)
 		}
 
@@ -134,6 +147,19 @@ func (a *appAuditor) mysql() {
 			}
 		}
 
+		if galera != nil && i.Mysql.IsUp() {
+			switch {
+			case galera.IsSynced():
+				replStatusCell.SetStatus(model.OK, fmt.Sprintf("synced (%s nodes)", utils.FormatFloat(galera.ClusterSize.Last())))
+			case !galera.InPrimaryComponent():
+				replicationStatusCheck.AddItem("%s", i.Name)
+				replStatusCell.SetStatus(model.WARNING, "cut off from the cluster")
+			default:
+				replicationStatusCheck.AddItem("%s", i.Name)
+				replStatusCell.SetStatus(model.WARNING, galera.LocalState.Value())
+			}
+		}
+
 		if table != nil {
 			name := model.NewTableCell(i.Name)
 			status := model.NewTableCell().SetStatus(model.OK, "up")
@@ -143,6 +169,8 @@ func (a *appAuditor) mysql() {
 				} else {
 					status.SetStatus(model.WARNING, "down (no metrics)")
 				}
+			} else if galera != nil && galera.RefusesQueries() {
+				status.SetStatus(model.WARNING, "refuses queries (wsrep_ready is OFF)")
 			} else {
 				if v := i.Mysql.Warning.Value(); v != "" {
 					status.SetStatus(model.OK, v)
@@ -165,6 +193,7 @@ func (a *appAuditor) mysql() {
 			}
 			table.AddRow(
 				name,
+				mysqlRoleCell(i),
 				status,
 				model.NewTableCell(utils.FormatFloat(totalQps.Last())).SetUnit("/s"),
 				latencyCell,
@@ -229,4 +258,16 @@ func (a *appAuditor) mysql() {
 			trafficChart.GetOrCreateChart("inbound").AddSeries(i.Name, i.Mysql.BytesReceived)
 		}
 	}
+}
+
+func mysqlRoleCell(i *model.Instance) *model.TableCell {
+	role := i.ClusterRoleLast()
+	cell := model.NewTableCell(role.String())
+	switch role {
+	case model.ClusterRolePrimary:
+		cell.SetIcon("mdi-database-edit-outline", "rgba(0,0,0,0.87)")
+	case model.ClusterRoleReplica:
+		cell.SetIcon("mdi-database-import-outline", "grey")
+	}
+	return cell
 }
