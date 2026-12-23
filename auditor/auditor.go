@@ -70,6 +70,8 @@ func AuditWithVisibility(w *model.World, p *db.Project, generateDetailedReportFo
 		stages.stage("memcached", a.memcached)
 		stages.stage("opensearch", a.opensearch)
 		stages.stage("clickhouse", a.clickhouse)
+		stages.stage("kafka", a.kafka)
+		stages.stage("rabbitmq", a.rabbitmq)
 		stages.stage("jvm", a.jvm)
 		stages.stage("dotnet", a.dotnet)
 		stages.stage("python", a.python)

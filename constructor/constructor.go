@@ -420,7 +420,7 @@ func enrichInstances(w *model.World, metrics map[string][]*model.MetricValues, r
 		instancesByListenAddr[addr] = betterInstance(instancesByListenAddr[addr], i)
 	}
 
-	for _, queryName := range []string{"pg_up", "redis_up", "mongo_up", "memcached_up", "opensearch_up", "clickhouse_up"} {
+	for _, queryName := range []string{"pg_up", "redis_up", "mongo_up", "memcached_up", "opensearch_up", "clickhouse_up", "kafka_up", "rabbitmq_up"} {
 		for _, m := range metrics[queryName] {
 			address := m.Labels["address"]
 			if address == "" {
@@ -443,6 +443,10 @@ func enrichInstances(w *model.World, metrics map[string][]*model.MetricValues, r
 				instance.Opensearch = model.NewOpensearch()
 			case "clickhouse_up":
 				instance.Clickhouse = model.NewClickhouse()
+			case "kafka_up":
+				instance.Kafka = model.NewKafka()
+			case "rabbitmq_up":
+				instance.Rabbitmq = model.NewRabbitmq()
 			}
 		}
 	}
@@ -468,6 +472,12 @@ func enrichInstances(w *model.World, metrics map[string][]*model.MetricValues, r
 			case strings.HasPrefix(queryName, "clickhouse_"):
 				instance := findInstance(instancesByPod, instancesByListenAddr, rdsInstancesById, ecInstanceById, m.Labels, model.ApplicationTypeClickHouse)
 				clickhouse(instance, queryName, m)
+			case strings.HasPrefix(queryName, "kafka_"):
+				instance := findInstance(instancesByPod, instancesByListenAddr, rdsInstancesById, ecInstanceById, m.Labels, model.ApplicationTypeKafka)
+				kafka(instance, queryName, m)
+			case strings.HasPrefix(queryName, "rabbitmq_"):
+				instance := findInstance(instancesByPod, instancesByListenAddr, rdsInstancesById, ecInstanceById, m.Labels, model.ApplicationTypeRabbitmq)
+				rabbitmq(instance, queryName, m)
 			case strings.HasPrefix(queryName, "mysql_"):
 				instance := findInstance(instancesByPod, instancesByListenAddr, rdsInstancesById, ecInstanceById, m.Labels, model.ApplicationTypeMysql)
 				mysql(instance, queryName, m)

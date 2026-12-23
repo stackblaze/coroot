@@ -119,6 +119,10 @@ func (at ApplicationType) AuditReport() AuditReportName {
 		return AuditReportOpensearch
 	case ApplicationTypeClickHouse:
 		return AuditReportClickhouse
+	case ApplicationTypeKafka:
+		return AuditReportKafka
+	case ApplicationTypeRabbitmq:
+		return AuditReportRabbitmq
 	case ApplicationTypeJava:
 		return AuditReportJvm
 	case ApplicationTypeDotNet:

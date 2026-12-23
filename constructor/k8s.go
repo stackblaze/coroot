@@ -298,6 +298,11 @@ func podLabels(metrics []*model.MetricValues, pods map[string]*model.Instance) {
 		// OpenSearch operator: one StatefulSet per node pool (job pods have no node pool).
 		case m.Labels["label_opensearch_org_opensearch_cluster"] != "" && m.Labels["label_opensearch_org_opensearch_nodepool"] != "":
 			cluster = m.Labels["label_opensearch_org_opensearch_cluster"]
+		// Strimzi: one StrimziPodSet per node pool. The entity operator and the
+		// exporter Deployments carry the cluster label too, but only the
+		// brokers have the broker role.
+		case m.Labels["label_strimzi_io_cluster"] != "" && m.Labels["label_strimzi_io_broker_role"] == "true":
+			cluster = m.Labels["label_strimzi_io_cluster"]
 		case m.Labels["label_app_kubernetes_io_managed_by"] == "percona-server-mongodb-operator":
 			cluster = m.Labels["label_app_kubernetes_io_instance"]
 			manager = model.ClusterManagerPerconaMongoDB

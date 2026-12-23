@@ -66,6 +66,8 @@ type Instance struct {
 	Memcached  *Memcached
 	Opensearch *Opensearch
 	Clickhouse *Clickhouse
+	Kafka      *Kafka
+	Rabbitmq   *Rabbitmq
 	Mysql      *Mysql
 }
 
@@ -94,6 +96,12 @@ func (instance *Instance) ApplicationTypes() map[ApplicationType]bool {
 	if t := instance.Elasticache.ApplicationType(); t != ApplicationTypeUnknown {
 		res[t] = true
 	}
+	// Kafka and RabbitMQ run on a JVM and an Erlang VM, so the process alone may
+	// not tell what they are. The databases are left to the process: theirs is
+	// more exact (the Redis metrics may come from a Valkey or a KeyDB).
+	if t := instance.InstrumentedType(); t.IsQueue() {
+		res[t] = true
+	}
 	return res
 }
 
@@ -113,6 +121,10 @@ func (instance *Instance) InstrumentedType() ApplicationType {
 		return ApplicationTypeOpensearch
 	case instance.Clickhouse != nil:
 		return ApplicationTypeClickHouse
+	case instance.Kafka != nil:
+		return ApplicationTypeKafka
+	case instance.Rabbitmq != nil:
+		return ApplicationTypeRabbitmq
 	}
 	return ApplicationTypeUnknown
 }

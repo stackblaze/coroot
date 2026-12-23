@@ -235,6 +235,9 @@ func (app *Application) Labels() Labels {
 				}
 			}
 		}
+		if t := i.InstrumentedType(); t.IsQueue() {
+			res["queue"] = string(t)
+		}
 	}
 	return res
 }
@@ -278,6 +281,24 @@ func (app *Application) IsOpensearch() bool {
 func (app *Application) IsClickhouse() bool {
 	for _, i := range app.Instances {
 		if i.Clickhouse != nil {
+			return true
+		}
+	}
+	return false
+}
+
+func (app *Application) IsKafka() bool {
+	for _, i := range app.Instances {
+		if i.Kafka != nil {
+			return true
+		}
+	}
+	return false
+}
+
+func (app *Application) IsRabbitmq() bool {
+	for _, i := range app.Instances {
+		if i.Rabbitmq != nil {
 			return true
 		}
 	}
