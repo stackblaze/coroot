@@ -370,6 +370,27 @@ type podId struct {
 	name, ns string
 }
 
+// listenerOf picks the instance behind an address that two of them had during
+// the period. Pods that restart at about the same time swap their IPs, and
+// only one of them has the address now.
+func listenerOf(l model.Listen, cur, candidate *model.Instance) *model.Instance {
+	if cur == nil {
+		return candidate
+	}
+	external := func(i *model.Instance) bool {
+		return i.Owner.Id.Kind == model.ApplicationKindExternalService
+	}
+	switch {
+	case external(cur) != external(candidate):
+		if external(cur) {
+			return candidate
+		}
+	case candidate.TcpListens[l] && !cur.TcpListens[l]:
+		return candidate
+	}
+	return cur
+}
+
 func enrichInstances(w *model.World, metrics map[string][]*model.MetricValues, rdsInstancesById map[string]*model.Instance, ecInstanceById map[string]*model.Instance, pjs promJobStatuses) {
 	instancesByListen := map[model.Listen]*model.Instance{}
 	instancesByPod := map[podId]*model.Instance{}
@@ -379,9 +400,7 @@ func enrichInstances(w *model.World, metrics map[string][]*model.MetricValues, r
 				instancesByPod[podId{name: i.Name, ns: app.Id.Namespace}] = i
 			}
 			for l := range i.TcpListens {
-				if e := instancesByListen[l]; e == nil || (e.Owner.Id.Kind == model.ApplicationKindExternalService && app.Id.Kind != model.ApplicationKindExternalService) {
-					instancesByListen[l] = i
-				}
+				instancesByListen[l] = listenerOf(l, instancesByListen[l], i)
 			}
 		}
 	}
