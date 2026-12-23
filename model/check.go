@@ -98,6 +98,13 @@ var Checks = struct {
 	ClickhouseReplication      CheckConfig
 	ClickhouseParts            CheckConfig
 	ClickhouseMutations        CheckConfig
+	KafkaAvailability          CheckConfig
+	KafkaOfflinePartitions     CheckConfig
+	KafkaUnderReplicated       CheckConfig
+	KafkaSingleCopyTopics      CheckConfig
+	RabbitmqAvailability       CheckConfig
+	RabbitmqAlarms             CheckConfig
+	RabbitmqQueueConsumers     CheckConfig
 	PostgresAvailability       CheckConfig
 	PostgresLatency            CheckConfig
 	PostgresReplicationLag     CheckConfig
@@ -425,6 +432,62 @@ var Checks = struct {
 		DefaultThreshold:        0,
 		MessageTemplate:         `mutations are failing on {{.Items "clickhouse instance"}}`,
 		ConditionFormatTemplate: "the number of instances with failing mutations > <threshold>",
+	},
+	KafkaAvailability: CheckConfig{
+		Category:                AuditReportKafka,
+		Type:                    CheckTypeItemBased,
+		Title:                   "Kafka availability",
+		DefaultThreshold:        0,
+		MessageTemplate:         `{{.ItemsWithToBe "kafka broker"}} unavailable`,
+		ConditionFormatTemplate: "the number of unavailable kafka brokers > <threshold>",
+	},
+	KafkaOfflinePartitions: CheckConfig{
+		Category:                AuditReportKafka,
+		Type:                    CheckTypeItemBased,
+		Title:                   "Kafka offline partitions",
+		DefaultThreshold:        0,
+		MessageTemplate:         `{{.ItemsWithHave "kafka topic"}} partitions without a leader: they can be neither written nor read`,
+		ConditionFormatTemplate: "the number of topics with offline partitions > <threshold>",
+	},
+	KafkaUnderReplicated: CheckConfig{
+		Category:                AuditReportKafka,
+		Type:                    CheckTypeItemBased,
+		Title:                   "Kafka under-replicated partitions",
+		DefaultThreshold:        0,
+		MessageTemplate:         `{{.ItemsWithHave "kafka topic"}} under-replicated partitions: some copies are missing or behind`,
+		ConditionFormatTemplate: "the number of topics with under-replicated partitions > <threshold>",
+	},
+	KafkaSingleCopyTopics: CheckConfig{
+		Category:                AuditReportKafka,
+		Type:                    CheckTypeItemBased,
+		Title:                   "Kafka topics with a single copy",
+		DefaultThreshold:        0,
+		MessageTemplate:         `{{.ItemsWithHave "kafka topic"}} partitions with a single copy: they are unavailable while the broker holding them is down`,
+		ConditionFormatTemplate: "the number of topics with a single copy in a cluster of several brokers > <threshold>",
+	},
+	RabbitmqAvailability: CheckConfig{
+		Category:                AuditReportRabbitmq,
+		Type:                    CheckTypeItemBased,
+		Title:                   "RabbitMQ availability",
+		DefaultThreshold:        0,
+		MessageTemplate:         `{{.ItemsWithToBe "rabbitmq node"}} unavailable`,
+		ConditionFormatTemplate: "the number of unavailable rabbitmq nodes > <threshold>",
+	},
+	RabbitmqAlarms: CheckConfig{
+		Category:                AuditReportRabbitmq,
+		Type:                    CheckTypeItemBased,
+		Title:                   "RabbitMQ memory and disk alarms",
+		DefaultThreshold:        0,
+		MessageTemplate:         `{{.ItemsWithHave "rabbitmq node"}} a memory or disk alarm raised: publishers are blocked until it clears`,
+		ConditionFormatTemplate: "the number of nodes with a memory or disk alarm > <threshold>",
+	},
+	RabbitmqQueueConsumers: CheckConfig{
+		Category:                AuditReportRabbitmq,
+		Type:                    CheckTypeItemBased,
+		Title:                   "RabbitMQ queues without consumers",
+		DefaultThreshold:        100,
+		MessageTemplate:         `messages are piling up in {{.Items "rabbitmq queue"}} without consumers`,
+		ConditionFormatTemplate: "the number of ready messages in a queue without consumers > <threshold>",
 	},
 	PostgresAvailability: CheckConfig{
 		Category:                AuditReportPostgres,

@@ -84,6 +84,7 @@ Replication isn’t a replacement for backups, accidental deletions or unexpecte
 
 Coroot can't currently verify backups but can detect whether a database is replicated.  
 It checks whether the database service has multiple instances or communicates with another DB (implying replication).
+Kafka and RabbitMQ keep messages on disk, so they are checked in the same way.
 
 <img alt="Unreplicated databases" src="/img/docs/risks/unreplicated_db.png" class="card w-1200"/>
 

@@ -140,6 +140,7 @@ func availabilityRisks(w *model.World) []*Risk {
 			model.ApplicationTypeRedis, model.ApplicationTypeDragonfly, model.ApplicationTypeKeyDB, model.ApplicationTypeValkey,
 			model.ApplicationTypeMongodb,
 			model.ApplicationTypeElasticsearch, model.ApplicationTypeOpensearch,
+			model.ApplicationTypeKafka, model.ApplicationTypeRabbitmq,
 		} {
 			if !appTypes[t] {
 				continue

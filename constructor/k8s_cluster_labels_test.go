@@ -43,6 +43,31 @@ func TestPodLabelsOperatorClusters(t *testing.T) {
 			labels:  model.Labels{"label_opensearch_org_opensearch_cluster": "search"},
 			cluster: "",
 		},
+		{
+			name: "strimzi broker",
+			labels: model.Labels{
+				"label_strimzi_io_cluster":           "kafka",
+				"label_strimzi_io_broker_role":       "true",
+				"label_app_kubernetes_io_managed_by": "strimzi-cluster-operator",
+				"label_app_kubernetes_io_instance":   "kafka",
+				"label_app_kubernetes_io_part_of":    "strimzi-kafka",
+				"label_app_kubernetes_io_name":       "kafka",
+			},
+			cluster: "kafka",
+		},
+		{
+			name: "strimzi controller that is not a broker",
+			labels: model.Labels{
+				"label_strimzi_io_cluster":     "kafka",
+				"label_strimzi_io_broker_role": "false",
+			},
+			cluster: "",
+		},
+		{
+			name:    "strimzi entity operator or kafka exporter (no broker role)",
+			labels:  model.Labels{"label_strimzi_io_cluster": "kafka"},
+			cluster: "",
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
