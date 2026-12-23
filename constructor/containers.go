@@ -145,7 +145,7 @@ func (c *Constructor) loadContainers(w *model.World, metrics map[string][]*model
 			}
 			instances[instanceId{ns: a.Id.Namespace, name: i.Name, node: nodeId}] = i
 			for l := range i.TcpListens {
-				instancesByListen[l] = i // POD_IP:0
+				instancesByListen[l] = listenerOf(l, instancesByListen[l], i) // POD_IP:0
 			}
 		}
 	}
