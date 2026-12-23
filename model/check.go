@@ -672,8 +672,8 @@ var Checks = struct {
 		Type:                    CheckTypeItemBased,
 		Title:                   "Mysql replication status",
 		DefaultThreshold:        0,
-		MessageTemplate:         `{{.ItemsWithHave "mysql replica"}} issues with IO or SQL replication threads`,
-		ConditionFormatTemplate: "IO or SQL replication thread is not running ",
+		MessageTemplate:         `{{.ItemsWithHave "mysql replica"}} replication issues`,
+		ConditionFormatTemplate: "IO or SQL replication thread is not running, or a Galera node is not synced",
 		Unit:                    CheckUnitSecond,
 	},
 	MysqlReplicationLag: CheckConfig{
